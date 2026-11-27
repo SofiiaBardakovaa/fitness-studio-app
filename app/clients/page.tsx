@@ -30,7 +30,11 @@ async function ClientsData() {
                 activePage="clients"
             />
 
-            <ClientManager initialClients={clients} />
+            <main className="min-h-screen bg-slate-50">
+                <section className="mx-auto max-w-7xl px-6 py-8">
+                    <ClientManager initialClients={clients} />
+                </section>
+            </main>
         </>
     );
 }

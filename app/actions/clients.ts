@@ -3,6 +3,7 @@
 import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import clientPromise, { dbName } from "@/lib/mongodb";
+import { getCurrentUser } from "./auth";
 
 export type Client = {
     _id: string;
@@ -171,16 +172,32 @@ export async function updateClient(
     revalidatePath("/clients");
 }
 
+
+
 export async function deleteClient(id: string) {
+    const user = await getCurrentUser();
+
     if (!ObjectId.isValid(id)) {
         throw new Error("Invalid client ID");
     }
 
-    const client = await clientPromise;
-    const db = client.db(dbName);
+    const mongo = await clientPromise;
+    const db = mongo.db(dbName);
+
+    const client = await db.collection("clients").findOne({
+        _id: new ObjectId(id),
+    });
+
+    if (!client) {
+        throw new Error("Client not found.");
+    }
+
+    await db.collection("bookings").deleteMany({
+        clientId: client._id,
+    });
 
     await db.collection("clients").deleteOne({
-        _id: new ObjectId(id),
+        _id: client._id,
     });
 
     revalidatePath("/clients");
