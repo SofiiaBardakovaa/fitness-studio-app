@@ -49,7 +49,6 @@ async function TrainingsData({ searchParams }: TrainingsPageProps) {
             />
 
             <main className="mx-auto max-w-6xl px-6 py-8">
-                <p className="mb-8 text-gray-500">Training schedule</p>
 
                 <TrainingsManager
                     initialTrainings={initialTrainings}
