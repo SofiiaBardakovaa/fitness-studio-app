@@ -1,38 +1,52 @@
-
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getClients } from "../actions/clients";
 import type { Client } from "../actions/clients";
 import ClientManager from "./ClientManager";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "../actions/auth";
+import Header from "../components/Header";
 
 async function ClientsData() {
     await connection();
 
+    const user = await getCurrentUser();
+
+    if (!user) {
+        redirect("/login");
+    }
+
+    if (user.role !== "admin") {
+        redirect("/dashboard");
+    }
+
     const clients: Client[] = await getClients();
 
-    return <ClientManager initialClients={clients} />;
+    return (
+        <>
+            <Header
+                userName={user.name}
+                role={user.role}
+                activePage="clients"
+            />
+
+            <ClientManager initialClients={clients} />
+        </>
+    );
 }
 
 export default function ClientsPage() {
     return (
-        <main className="min-h-screen bg-gray-50 p-8">
-            <div className="mx-auto max-w-6xl">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">
-                        Fitness Studio
-                    </h1>
-                </div>
-
-                <Suspense
-                    fallback={
-                        <div className="rounded-xl bg-white p-6 text-gray-500">
-                            Loading clients...
-                        </div>
-                    }
-                >
-                    <ClientsData />
-                </Suspense>
-            </div>
-        </main>
+        <Suspense
+            fallback={
+                <main className="min-h-screen bg-gray-50 p-8">
+                    <div className="mx-auto max-w-6xl rounded-xl bg-white p-6 text-gray-500">
+                        Loading clients...
+                    </div>
+                </main>
+            }
+        >
+            <ClientsData />
+        </Suspense>
     );
 }

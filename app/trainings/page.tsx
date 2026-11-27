@@ -1,36 +1,79 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "../actions/auth";
 import { getTrainingCards } from "../actions/trainings";
 import TrainingsManager from "./TrainingsManager";
+import Header from "../components/Header";
 
-async function TrainingsData() {
+type TrainingsPageProps = {
+    searchParams: Promise<{
+        studio?: string;
+    }>;
+};
+
+async function TrainingsData({ searchParams }: TrainingsPageProps) {
     await connection();
 
-    const trainings = await getTrainingCards();
+    const user = await getCurrentUser();
 
-    return <TrainingsManager initialTrainings={trainings} />;
-}
+    if (!user) {
+        redirect("/login");
+    }
 
-export default function TrainingsPage() {
+    const params = await searchParams;
+    const initialStudio = params.studio ?? "";
+
+    // Load all trainings to get the available studio names.
+    const allTrainings = await getTrainingCards();
+
+    // Apply the selected studio filter when opening the page.
+    const initialTrainings = initialStudio
+        ? await getTrainingCards({ studioName: initialStudio })
+        : allTrainings;
+
+    const studioOptions = Array.from(
+        new Set(
+            allTrainings
+                .map((training) => training.studioName)
+                .filter((name) => name && name !== "Studio not specified"),
+        ),
+    ).sort();
+
     return (
-        <main className="min-h-screen bg-gray-50 p-8">
-            <div className="mx-auto max-w-6xl">
-                <h1 className="mb-2 text-3xl font-bold text-gray-900">
-                    Fitness Studio
-                </h1>
+        <>
+            <Header
+                userName={user.name}
+                role={user.role}
+                activePage="trainings"
+            />
 
+            <main className="mx-auto max-w-6xl px-6 py-8">
                 <p className="mb-8 text-gray-500">Training schedule</p>
 
-                <Suspense
-                    fallback={
-                        <div className="rounded-xl bg-white p-6 text-gray-500">
-                            Loading trainings...
-                        </div>
-                    }
-                >
-                    <TrainingsData />
-                </Suspense>
-            </div>
-        </main>
+                <TrainingsManager
+                    initialTrainings={initialTrainings}
+                    studioOptions={studioOptions}
+                    initialStudio={initialStudio}
+                    role={user.role}
+                />
+            </main>
+        </>
+    );
+}
+
+export default function TrainingsPage({ searchParams }: TrainingsPageProps) {
+    return (
+        <div className="min-h-screen bg-gray-50">
+            <Suspense
+                fallback={
+                    <div className="mx-auto max-w-6xl px-6 py-8 text-gray-500">
+                        Loading trainings...
+                    </div>
+                }
+            >
+                <TrainingsData searchParams={searchParams} />
+            </Suspense>
+        </div>
     );
 }
