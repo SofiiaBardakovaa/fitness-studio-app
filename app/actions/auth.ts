@@ -109,7 +109,7 @@ export async function geocodeAddress(
 
     for (const addressVariant of addressVariants) {
         const params = new URLSearchParams({
-            q: address,
+            q: addressVariant,
             format: "jsonv2",
             limit: "1",
             email: process.env.NOMINATIM_CONTACT_EMAIL ?? "",

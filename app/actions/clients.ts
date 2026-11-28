@@ -172,10 +172,12 @@ export async function updateClient(
     revalidatePath("/clients");
 }
 
-
-
 export async function deleteClient(id: string) {
     const user = await getCurrentUser();
+
+    if (!user || user.role !== "admin") {
+        throw new Error("Only administrators can delete clients.");
+    }
 
     if (!ObjectId.isValid(id)) {
         throw new Error("Invalid client ID");
@@ -192,10 +194,28 @@ export async function deleteClient(id: string) {
         throw new Error("Client not found.");
     }
 
+    // Знаходимо акаунт клієнта
+    const account = await db.collection("users").findOne({
+        clientId: client._id.toString(),
+    });
+
+    // Видаляємо всі бронювання
     await db.collection("bookings").deleteMany({
         clientId: client._id,
     });
 
+    // Видаляємо сесії та акаунт
+    if (account) {
+        await db.collection("sessions").deleteMany({
+            userId: account._id,
+        });
+
+        await db.collection("users").deleteOne({
+            _id: account._id,
+        });
+    }
+
+    // Видаляємо профіль клієнта
     await db.collection("clients").deleteOne({
         _id: client._id,
     });
